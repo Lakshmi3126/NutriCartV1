@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'auth_scaffold.dart';
+import 'profile/profile_intro_screen.dart';
+
+
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -24,14 +27,15 @@ class _SignupScreenState extends State<SignupScreen> {
     super.dispose();
   }
 
-  void _onSignupPressed() {
-    // UI-only placeholder (NO API CALLS)
-    if (_passwordController.text != _confirmController.text) {
-      setState(() {
-        _errorMessage = 'Passwords do not match.';
-      });
-      return;
-    }
+void _onSignupPressed() {
+Navigator.pushReplacement(
+  context,
+  MaterialPageRoute(
+    builder: (_) => const ProfileIntroScreen(),
+  ),
+);
+
+}
 
     setState(() {
       _isLoading = true;
@@ -46,7 +50,6 @@ class _SignupScreenState extends State<SignupScreen> {
       });
     });
   }
-
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
@@ -109,4 +112,4 @@ class _SignupScreenState extends State<SignupScreen> {
       ),
     );
   }
-}
+
