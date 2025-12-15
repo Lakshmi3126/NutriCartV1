@@ -18,6 +18,17 @@ class ProfileIntroScreen extends StatelessWidget {
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 24),
+            const Text(
+  'This information helps NutriCart safely personalize meals and grocery suggestions.',
+  textAlign: TextAlign.center,
+),
+const SizedBox(height: 8),
+const Text(
+  'You can update these details anytime later.',
+  textAlign: TextAlign.center,
+),
+const SizedBox(height: 24),
+
             ElevatedButton(
               onPressed: () {
                 Navigator.pushReplacement(
