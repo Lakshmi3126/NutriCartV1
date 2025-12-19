@@ -1,59 +1,58 @@
-from typing import Dict, List
-from .quantity_optimizer import optimize_quantities
+from typing import Dict, Any, List
 
 
-ALLOWED_SOURCE_REASONS = {"meal", "substitution", "re-engineer"}
-
-
-def generate_grocery_list(
+def update_groceries_for_meal_change(
     *,
-    required_ingredients: Dict[str, Dict],
-    pantry_quantities: Dict[str, float],
-    source_reason: str,
-) -> List[Dict]:
+    old_meal_plan: Dict[str, Any],
+    new_meal_plan: Dict[str, Any],
+    pantry_state: Dict[str, Any],
+) -> bool:
     """
-    Generates grocery items based on required ingredients and pantry stock.
+    Updates grocery requirements ONLY if meal ingredients changed.
 
-    required_ingredients:
-      {
-        "ingredient_name": {
-            "quantity": float,
-            "unit": str
-        }
-      }
-
-    pantry_quantities:
-      {
-        "ingredient_name": float
-      }
-
-    source_reason:
-      one of: meal | substitution | re-engineer
+    Returns:
+        bool -> whether grocery list was updated
     """
 
-    if source_reason not in ALLOWED_SOURCE_REASONS:
-        raise ValueError(f"Invalid source_reason: {source_reason}")
+    old_ingredients = _collect_ingredients(old_meal_plan)
+    new_ingredients = _collect_ingredients(new_meal_plan)
 
-    # Flatten quantities for optimizer
-    required_qty_map = {
-        name: data["quantity"] for name, data in required_ingredients.items()
-    }
+    if old_ingredients == new_ingredients:
+        # No grocery impact
+        return False
 
-    optimized = optimize_quantities(
-        required_ingredients=required_qty_map,
-        pantry_quantities=pantry_quantities,
-    )
+    grocery_updates = {}
 
-    grocery_items: List[Dict] = []
+    for ingredient, qty in new_ingredients.items():
+        pantry_qty = pantry_state.get(ingredient, 0)
 
-    for ingredient, final_qty in optimized.items():
-        grocery_items.append(
-            {
-                "name": ingredient,
-                "quantity": final_qty,
-                "unit": required_ingredients[ingredient]["unit"],
-                "source_reason": source_reason,
+        required = max(qty - pantry_qty, 0)
+
+        if required > 0:
+            grocery_updates[ingredient] = {
+                "quantity": required,
+                "unit": "grams",
+                "source_reason": "reengineering",
             }
-        )
 
-    return grocery_items
+    # In v1 we assume grocery list persistence happens elsewhere
+    # This function only computes correctness & intent
+    return bool(grocery_updates)
+
+
+def _collect_ingredients(meal_plan: Dict[str, Any]) -> Dict[str, float]:
+    """
+    Extracts ingredient quantities from a meal plan.
+    Deterministic, rule-safe.
+    """
+
+    ingredients: Dict[str, float] = {}
+
+    for meal in meal_plan.get("meals", []):
+        for ing in meal.get("ingredients", []):
+            name = ing["name"]
+            qty = ing["quantity"]
+
+            ingredients[name] = ingredients.get(name, 0) + qty
+
+    return ingredients
