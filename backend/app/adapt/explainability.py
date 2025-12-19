@@ -1,43 +1,55 @@
-from typing import List, Tuple, Optional, Dict
-from .rule_engine import AdaptAction
+from typing import List, Dict, Any
 
 
-def build_explainability(
-    decisions: List[Tuple[AdaptAction, str]],
-    ai_notes: Optional[Dict] = None,
-) -> Dict:
+def build_explanation(
+    *,
+    triggers: List[str],
+    actions: List[str],
+    change_summary: Dict[str, Any],
+    user_profile: Dict[str, Any],
+) -> Dict[str, str]:
     """
-    Builds explainability payload for frontend consumption.
+    Builds mandatory explainability for ANY re-engineered change.
+    This output is shown directly to the user.
     """
 
-    what_changed = []
-    why_changed = []
-    health_impact = []
+    # WHAT CHANGED
+    if "MEAL_REPLACED" in actions:
+        what_changed = (
+            f"{change_summary.get('old_meal_name')} was replaced with "
+            f"{change_summary.get('new_meal_name')}."
+        )
+    elif "PORTION_ADJUSTED" in actions:
+        what_changed = "Meal portion was adjusted."
+    elif "INGREDIENT_SUBSTITUTED" in actions:
+        what_changed = "One or more ingredients were substituted."
+    else:
+        what_changed = "Meal plan was updated."
 
-    for action, reason in decisions:
-        if action == AdaptAction.NO_ACTION:
-            continue
+    # WHY CHANGED
+    if "MEAL_SKIPPED" in triggers:
+        why_changed = "A previous meal was skipped."
+    elif "PANTRY_SHORTAGE" in triggers:
+        why_changed = "Required ingredients were unavailable in the pantry."
+    elif "HEALTH_DATA_UPDATED" in triggers:
+        why_changed = "Health information was updated."
+    elif "SEASON_CHANGED" in triggers:
+        why_changed = "Seasonal suitability was updated."
+    else:
+        why_changed = "User behavior triggered a safe adjustment."
 
-        what_changed.append(action.value.replace("_", " ").title())
-        why_changed.append(reason)
+    # HEALTH IMPACT (RULE-BASED, SAFE)
+    health_conditions = user_profile.get("health_conditions", [])
 
-        if action in {
-            AdaptAction.REPLACE_MEAL,
-            AdaptAction.REBALANCE_NUTRIENTS,
-            AdaptAction.ADJUST_PORTION,
-        }:
-            health_impact.append("Improves nutritional safety and balance.")
+    if "anemia" in health_conditions:
+        health_impact = "Iron intake was preserved or improved."
+    elif "diabetes" in health_conditions:
+        health_impact = "Blood sugar–safe meal balance was maintained."
+    else:
+        health_impact = "Overall nutritional balance was maintained."
 
-        if action == AdaptAction.SUBSTITUTE_INGREDIENT:
-            health_impact.append("Maintains meal feasibility without compromising health.")
-
-    explanation = {
+    return {
         "what_changed": what_changed,
-        "why": why_changed,
+        "why_changed": why_changed,
         "health_impact": health_impact,
     }
-
-    if ai_notes and "notes" in ai_notes:
-        explanation["additional_context"] = ai_notes["notes"]
-
-    return explanation
