@@ -39,7 +39,7 @@ class GroceryListScreen extends StatelessWidget {
       ),
       body: Column(
         children: [
-          const SystemStatusBanner(fallbackActive: true),
+          const SystemStatusBanner(),
 
           Expanded(
             child: ListView.builder(
