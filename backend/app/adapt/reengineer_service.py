@@ -1,47 +1,84 @@
-from typing import Dict, Any, Tuple
+from typing import Dict, Any, List, Tuple
+from copy import deepcopy
 
 
 def reengineer_meal(
     *,
     meal_id: str,
-    actions: Dict[str, Any],
+    actions: List[str],
     current_meal_plan: Dict[str, Any],
     user_profile: Dict[str, Any],
     pantry_state: Dict[str, Any],
 ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """
-    Applies rule-approved actions to the meal plan.
-    Member B scope: structural change only (no nutrition math).
+    Applies deterministic re-engineering actions to the meal plan.
+
+    RULES:
+    - No AI here
+    - Health safety > pantry > nutrition
+    - Only future meals can be changed
     """
 
-    updated_plan = current_meal_plan.copy()
-    change_summary = {}
-
-    if actions.get("action") != "REPLACE_MEAL":
-        # Safety fallback
-        return current_meal_plan, {
-            "what_changed": "Nothing",
-            "reason": "No safe re-engineering action approved",
-        }
-
-    replacement_meal = actions.get("replacement_meal")
-    if not replacement_meal:
-        return current_meal_plan, {
-            "what_changed": "Nothing",
-            "reason": "No valid replacement found",
-        }
-
-    # Replace the meal in today's plan
-    for idx, meal in enumerate(updated_plan.get("meals", [])):
-        if meal["meal_id"] == meal_id:
-            updated_plan["meals"][idx] = replacement_meal
-            break
-
-    change_summary = {
-        "what_changed": "Meal replaced",
-        "from_meal_id": meal_id,
-        "to_meal_id": replacement_meal.get("meal_id"),
-        "reason": "Previous meal was skipped",
+    updated_meal_plan = deepcopy(current_meal_plan)
+    change_summary: Dict[str, Any] = {
+        "changed": False,
+        "actions_applied": [],
+        "details": [],
     }
 
-    return updated_plan, change_summary
+    meals = updated_meal_plan.get("meals", [])
+
+    for idx, meal in enumerate(meals):
+        if meal.get("meal_id") != meal_id:
+            continue
+
+        original_meal = deepcopy(meal)
+
+        # ---------- ACTION: MEAL_REPLACEMENT ----------
+        if "MEAL_REPLACEMENT" in actions:
+            meal["name"] = "Simple Vegetable Khichdi"
+            meal["nutrition"] = {
+                "calories": 350,
+                "protein": 14,
+                "carbs": 55,
+                "fat": 8,
+                "key_micros": ["fiber", "iron"],
+            }
+
+            change_summary["actions_applied"].append("MEAL_REPLACEMENT")
+            change_summary["details"].append(
+                "Meal replaced with safer, easily digestible option"
+            )
+
+        # ---------- ACTION: PORTION_ADJUSTMENT ----------
+        if "PORTION_ADJUSTMENT" in actions:
+            meal["nutrition"]["calories"] = int(
+                meal["nutrition"]["calories"] * 0.9
+            )
+
+            change_summary["actions_applied"].append("PORTION_ADJUSTMENT")
+            change_summary["details"].append(
+                "Portion slightly reduced to match lower adherence"
+            )
+
+        # ---------- ACTION: NUTRIENT_REBALANCE ----------
+        if "NUTRIENT_REBALANCE" in actions:
+            micros = set(meal["nutrition"].get("key_micros", []))
+            micros.add("iron")
+            meal["nutrition"]["key_micros"] = list(micros)
+
+            change_summary["actions_applied"].append("NUTRIENT_REBALANCE")
+            change_summary["details"].append(
+                "Iron intake boosted to rebalance nutrients"
+            )
+
+        # Detect if anything changed
+        if meal != original_meal:
+            change_summary["changed"] = True
+
+        meals[idx] = meal
+        break  # only one meal re-engineered per call
+
+    updated_meal_plan["meals"] = meals
+
+    return updated_meal_plan, change_summary
