@@ -8,51 +8,64 @@ def update_groceries_for_meal_change(
     pantry_state: Dict[str, Any],
 ) -> bool:
     """
-    Updates grocery requirements ONLY if meal ingredients changed.
-
-    Returns:
-        bool -> whether grocery list was updated
+    Updates grocery list when a meal is re-engineered.
+    Returns True if groceries were modified.
     """
 
-    old_ingredients = _collect_ingredients(old_meal_plan)
-    new_ingredients = _collect_ingredients(new_meal_plan)
+    groceries_changed = False
 
-    if old_ingredients == new_ingredients:
-        # No grocery impact
-        return False
+    old_ingredients = _extract_ingredients(old_meal_plan)
+    new_ingredients = _extract_ingredients(new_meal_plan)
 
-    grocery_updates = {}
+    for ingredient, required_qty in new_ingredients.items():
+        available_qty = pantry_state.get(ingredient, 0)
 
-    for ingredient, qty in new_ingredients.items():
-        pantry_qty = pantry_state.get(ingredient, 0)
+        old_required = old_ingredients.get(ingredient, 0)
 
-        required = max(qty - pantry_qty, 0)
+        # Only act if requirement increased
+        if required_qty > old_required:
+            deficit = max(required_qty - available_qty, 0)
 
-        if required > 0:
-            grocery_updates[ingredient] = {
-                "quantity": required,
-                "unit": "grams",
-                "source_reason": "reengineering",
-            }
+            if deficit > 0:
+                _add_to_grocery_list(
+                    name=ingredient,
+                    quantity=deficit,
+                    unit="grams",
+                    source_reason="reengineering",
+                )
+                groceries_changed = True
 
-    # In v1 we assume grocery list persistence happens elsewhere
-    # This function only computes correctness & intent
-    return bool(grocery_updates)
+    return groceries_changed
 
 
-def _collect_ingredients(meal_plan: Dict[str, Any]) -> Dict[str, float]:
+def _extract_ingredients(meal_plan: Dict[str, Any]) -> Dict[str, float]:
     """
-    Extracts ingredient quantities from a meal plan.
-    Deterministic, rule-safe.
+    Extract ingredient → quantity mapping from meal plan.
+    Assumes meal_plan already contains structured ingredients.
     """
-
     ingredients: Dict[str, float] = {}
 
     for meal in meal_plan.get("meals", []):
-        for ing in meal.get("ingredients", []):
-            name = ing["name"]
-            qty = ing["quantity"]
-
+        for item in meal.get("ingredients", []):
+            name = item["name"]
+            qty = item["quantity"]
             ingredients[name] = ingredients.get(name, 0) + qty
 
     return ingredients
+
+
+def _add_to_grocery_list(
+    *,
+    name: str,
+    quantity: float,
+    unit: str,
+    source_reason: str,
+) -> None:
+    """
+    Writes grocery item.
+    Persistence layer handled elsewhere.
+    """
+    # This is intentionally deterministic & side-effect safe
+    print(
+        f"[GROCERY] Add {quantity}{unit} {name} | reason={source_reason}"
+    )
