@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from backend.app.core.database import get_db
-from backend.app.models.meal_plan import MealPlan
-from backend.app.models.feedback import Feedback
-from backend.app.schemas.feedback import FeedbackCreate
+from app.core.database import get_db
+from app.models.meal_plan import MealPlan
+from app.models.feedback import Feedback
+from app.schemas.feedback import FeedbackCreate
 
 router = APIRouter(
     prefix="/feedback",
