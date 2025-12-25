@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, Boolean, Date, JSON, String
-from backend.app.core.database import Base
+from app.core.database import Base
 
 class MealPlan(Base):
     __tablename__ = "meal_plans"

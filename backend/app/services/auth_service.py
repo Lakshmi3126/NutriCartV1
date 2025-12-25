@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
-from backend.app.models.user import User
-from backend.app.core.security import hash_password, verify_password, create_access_token
+from app.models.user import User
+from app.core.security import hash_password, verify_password, create_access_token
 
 def register_user(db: Session, email: str, password: str):
     existing = db.query(User).filter(User.email == email).first()

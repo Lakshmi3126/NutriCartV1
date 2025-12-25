@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, String, JSON
-from backend.app.core.database import Base
+from app.core.database import Base
 
 
 class Meal(Base):
@@ -12,3 +12,5 @@ class Meal(Base):
     nutrition = Column(JSON, nullable=False)
     suitability_conditions = Column(JSON, nullable=False)
     region = Column(String, nullable=False)
+    recipe = Column(JSON, nullable=False)
+

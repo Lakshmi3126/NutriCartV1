@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from backend.app.core.database import get_db
-from backend.app.models.user import User
-from backend.app.models.meal import Meal
-from backend.app.services.meal_plan_service import generate_daily_plan
+from app.core.database import get_db
+from app.models.user import User
+from app.models.meal import Meal
+from app.services.meal_plan_service import generate_daily_plan
 
 router = APIRouter(
     prefix="/meal-plan",

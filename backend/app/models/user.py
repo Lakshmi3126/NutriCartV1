@@ -1,6 +1,8 @@
-from sqlalchemy import Column, Integer, String, Float
-from sqlalchemy.dialects.postgresql import ARRAY
-from backend.app.core.database import Base
+print("LOADING USER MODEL FROM:", __file__)
+
+from sqlalchemy import Column, Integer, String, Float, JSON
+from app.core.database import Base
+
 
 class User(Base):
     __tablename__ = "users"
@@ -12,7 +14,10 @@ class User(Base):
     age = Column(Integer)
     gender = Column(String)
     weight = Column(Float)
-    health_conditions = Column(ARRAY(String))
-    dietary_preferences = Column(ARRAY(String))
-    allergies = Column(ARRAY(String))
+
+    # 🔐 Multi-valued health data (SQLite-safe)
+    health_conditions = Column(JSON, nullable=True)
+    dietary_preferences = Column(JSON, nullable=True)
+    allergies = Column(JSON, nullable=True)
+
     region = Column(String)
