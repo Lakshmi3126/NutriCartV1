@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../pantry/pantry_screen.dart';
+import '../../groceries/grocery_list_screen.dart';
 import '../../../widgets/system_status_banner.dart';
-
 
 class TodayMealScreen extends StatelessWidget {
   const TodayMealScreen({super.key});
@@ -35,26 +36,22 @@ class TodayMealScreen extends StatelessWidget {
     final meals = mockMealPlan['meals'] as List;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Today's Meals"),
-      ),
-     body: Column(
-  children: [
-    const SystemStatusBanner(fallbackActive: true),
+      appBar: AppBar(title: const Text("Today's Meals")),
+      body: Column(
+        children: [
+          const SystemStatusBanner(),
 
-    Expanded(
-      child: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: meals.length,
-        itemBuilder: (context, index) {
-          final meal = meals[index];
-          return _MealCard(meal: meal);
-        },
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: meals.length,
+              itemBuilder: (context, index) {
+                return _MealCard(meal: meals[index]);
+              },
+            ),
+          ),
+        ],
       ),
-    ),
-  ],
-),
-
     );
   }
 }
@@ -78,12 +75,8 @@ class _MealCard extends StatelessWidget {
           children: [
             Text(
               meal['name'],
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 4),
             Text(
               meal['type'].toString().toUpperCase(),
               style: const TextStyle(color: Colors.grey),
@@ -97,15 +90,13 @@ class _MealCard extends StatelessWidget {
             Text("Fat: ${nutrition['fat']} g"),
 
             const SizedBox(height: 12),
-
             const Text(
               "Why this meal?",
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 6),
-            Text("• What changed: ${explanation['what_changed']}"),
-            Text("• Why changed: ${explanation['why_changed']}"),
-            Text("• Health impact: ${explanation['health_impact']}"),
+            Text("• ${explanation['what_changed']}"),
+            Text("• ${explanation['why_changed']}"),
+            Text("• ${explanation['health_impact']}"),
 
             const SizedBox(height: 16),
 
@@ -116,6 +107,38 @@ class _MealCard extends StatelessWidget {
                 _FeedbackButton(label: 'Partial', color: Colors.orange),
                 _FeedbackButton(label: 'Skipped', color: Colors.red),
               ],
+            ),
+
+            const SizedBox(height: 12),
+            const Text(
+              'Meal plan may update based on your feedback.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+              textAlign: TextAlign.center,
+            ),
+
+            const SizedBox(height: 16),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PantryScreen()),
+                );
+              },
+              child: const Text('View Pantry'),
+            ),
+
+            const SizedBox(height: 8),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const GroceryListScreen()),
+                );
+              },
+              child: const Text('View Weekly Groceries'),
             ),
           ],
         ),
