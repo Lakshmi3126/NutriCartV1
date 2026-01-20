@@ -1,40 +1,42 @@
 import 'package:flutter/material.dart';
-import '../../pantry/pantry_screen.dart';
-import '../../groceries/grocery_list_screen.dart';
 import '../../../widgets/system_status_banner.dart';
+import '../../../services/meal_service.dart';
 
-class TodayMealScreen extends StatelessWidget {
+class TodayMealScreen extends StatefulWidget {
   const TodayMealScreen({super.key});
 
-  // MOCK DATA — matches GET /meal-plan/today contract exactly
-  final Map<String, dynamic> mockMealPlan = const {
-    "date": "2025-01-01",
-    "is_reengineered": true,
-    "meals": [
-      {
-        "meal_id": "meal_1",
-        "type": "breakfast",
-        "name": "Vegetable Upma",
-        "nutrition": {
-          "calories": 320,
-          "protein": 8,
-          "carbs": 45,
-          "fat": 10,
-          "key_micros": ["fiber", "iron"]
-        },
-        "explanation": {
-          "what_changed": "Replaced sugar-heavy breakfast",
-          "why_changed": "To stabilize glucose levels",
-          "health_impact": "Reduced sugar spike"
-        }
-      }
-    ]
-  };
+  @override
+  State<TodayMealScreen> createState() => _TodayMealScreenState();
+}
+
+class _TodayMealScreenState extends State<TodayMealScreen> {
+  bool _loading = true;
+  String? _error;
+  List meals = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMeals();
+  }
+
+  Future<void> _loadMeals() async {
+    try {
+      final data = await MealService.fetchTodayMealPlan();
+      setState(() {
+        meals = data['meals'];
+        _loading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final meals = mockMealPlan['meals'] as List;
-
     return Scaffold(
       appBar: AppBar(title: const Text("Today's Meals")),
       body: Column(
@@ -42,13 +44,17 @@ class TodayMealScreen extends StatelessWidget {
           const SystemStatusBanner(),
 
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: meals.length,
-              itemBuilder: (context, index) {
-                return _MealCard(meal: meals[index]);
-              },
-            ),
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                    ? Center(child: Text(_error!))
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: meals.length,
+                        itemBuilder: (context, index) {
+                          return _MealCard(meal: meals[index]);
+                        },
+                      ),
           ),
         ],
       ),
@@ -97,75 +103,9 @@ class _MealCard extends StatelessWidget {
             Text("• ${explanation['what_changed']}"),
             Text("• ${explanation['why_changed']}"),
             Text("• ${explanation['health_impact']}"),
-
-            const SizedBox(height: 16),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: const [
-                _FeedbackButton(label: 'Eaten', color: Colors.green),
-                _FeedbackButton(label: 'Partial', color: Colors.orange),
-                _FeedbackButton(label: 'Skipped', color: Colors.red),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-            const Text(
-              'Meal plan may update based on your feedback.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-              textAlign: TextAlign.center,
-            ),
-
-            const SizedBox(height: 16),
-
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const PantryScreen()),
-                );
-              },
-              child: const Text('View Pantry'),
-            ),
-
-            const SizedBox(height: 8),
-
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const GroceryListScreen()),
-                );
-              },
-              child: const Text('View Weekly Groceries'),
-            ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _FeedbackButton extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const _FeedbackButton({
-    required this.label,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ElevatedButton(
-      style: ElevatedButton.styleFrom(backgroundColor: color),
-      onPressed: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Marked as "$label"')),
-        );
-      },
-      child: Text(label),
     );
   }
 }

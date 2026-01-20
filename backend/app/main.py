@@ -5,6 +5,8 @@ from fastapi import FastAPI
 # -------------------------------
 from app.core.database import Base, engine
 
+
+
 # -------------------------------
 # MODELS (important for create_all)
 # -------------------------------

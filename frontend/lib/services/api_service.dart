@@ -1,84 +1,74 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:http/http.dart' as http;
+import '../state/auth_state.dart';
 
-/// Central API service for NutriCart
-/// Follows api_contract_v1.json strictly
 class ApiService {
-  static const String baseUrl = 'http://10.0.2.2:8000';
+  static const String _baseUrl = 'http://10.0.2.2:8000';
 
+  /// Common headers (with token if logged in)
+  static Map<String, String> _headers() {
+    final headers = {
+      'Content-Type': 'application/json',
+    };
 
-  /// Generic GET request
-  static Future<Map<String, dynamic>> get(String path) async {
-    try {
-      final response = await http
-          .get(Uri.parse('$baseUrl$path'))
-          .timeout(const Duration(seconds: 10));
-
-      return _handleResponse(response);
-    } on SocketException {
-      throw 'No internet connection';
-    } on HttpException {
-      throw 'Server error';
-    } on FormatException {
-      throw 'Invalid response format';
+    if (AuthState.token != null) {
+      headers['Authorization'] = 'Bearer ${AuthState.token}';
     }
+
+    return headers;
   }
 
-  /// Generic POST request
-  static Future<Map<String, dynamic>> post(
-    String path,
-    Map<String, dynamic> body,
-  ) async {
-    try {
-      final response = await http
-          .post(
-            Uri.parse('$baseUrl$path'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(body),
-          )
-          .timeout(const Duration(seconds: 10));
+  /// GET
+  static Future<dynamic> get(String path) async {
+    final response = await http.get(
+      Uri.parse('$_baseUrl$path'),
+      headers: _headers(),
+    );
 
-      return _handleResponse(response);
-    } on SocketException {
-      throw 'No internet connection';
-    } on HttpException {
-      throw 'Server error';
-    } on FormatException {
-      throw 'Invalid response format';
-    }
+    _handleErrors(response);
+    return jsonDecode(response.body);
   }
 
-  /// Generic PUT request
-  static Future<Map<String, dynamic>> put(
-    String path,
-    Map<String, dynamic> body,
-  ) async {
-    try {
-      final response = await http
-          .put(
-            Uri.parse('$baseUrl$path'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode(body),
-          )
-          .timeout(const Duration(seconds: 10));
+  /// POST
+  static Future<dynamic> post(String path, Map<String, dynamic> body) async {
+    final response = await http.post(
+      Uri.parse('$_baseUrl$path'),
+      headers: _headers(),
+      body: jsonEncode(body),
+    );
 
-      return _handleResponse(response);
-    } on SocketException {
-      throw 'No internet connection';
-    } on HttpException {
-      throw 'Server error';
-    } on FormatException {
-      throw 'Invalid response format';
-    }
+    _handleErrors(response);
+    return jsonDecode(response.body);
   }
 
-  /// Response handler (contract-safe)
-  static Map<String, dynamic> _handleResponse(http.Response response) {
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return jsonDecode(response.body);
-    } else {
-      throw 'Request failed (${response.statusCode})';
+  /// PUT
+  static Future<dynamic> put(String path, Map<String, dynamic> body) async {
+    final response = await http.put(
+      Uri.parse('$_baseUrl$path'),
+      headers: _headers(),
+      body: jsonEncode(body),
+    );
+
+    _handleErrors(response);
+    return jsonDecode(response.body);
+  }
+
+  /// DELETE
+  static Future<dynamic> delete(String path) async {
+    final response = await http.delete(
+      Uri.parse('$_baseUrl$path'),
+      headers: _headers(),
+    );
+
+    _handleErrors(response);
+    return jsonDecode(response.body);
+  }
+
+  static void _handleErrors(http.Response response) {
+    if (response.statusCode >= 400) {
+      throw Exception(
+        'API Error ${response.statusCode}: ${response.body}',
+      );
     }
   }
 }

@@ -7,15 +7,19 @@ class AuthService {
     required String email,
     required String password,
   }) async {
-    final json = await ApiService.post(
-      '/auth/login',
-      {
-        'email': email,
-        'password': password,
-      },
-    );
+    try {
+      final json = await ApiService.post(
+        '/auth/login',
+        {
+          'email': email,
+          'password': password,
+        },
+      );
 
-    return AuthResponse.fromJson(json);
+      return AuthResponse.fromJson(json);
+    } catch (e) {
+      throw _mapAuthError(e.toString());
+    }
   }
 
   /// POST /auth/register
@@ -24,15 +28,32 @@ class AuthService {
     required String password,
     required String name,
   }) async {
-    final json = await ApiService.post(
-      '/auth/register',
-      {
-        'email': email,
-        'password': password,
-        'name': name,
-      },
-    );
+    try {
+      final json = await ApiService.post(
+        '/auth/register',
+        {
+          'email': email,
+          'password': password,
+          'name': name,
+        },
+      );
 
-    return AuthResponse.fromJson(json);
+      return AuthResponse.fromJson(json);
+    } catch (e) {
+      throw 'Registration failed. Please try again.';
+    }
+  }
+
+  static String _mapAuthError(String error) {
+    if (error.contains('Invalid password') ||
+        error.contains('Invalid credentials')) {
+      return 'Invalid email or password';
+    }
+
+    if (error.contains('User not found')) {
+      return 'Account does not exist';
+    }
+
+    return 'Login failed. Please try again.';
   }
 }
